@@ -1,0 +1,346 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        -272
+      ],
+      "id": "096ec8fb-4510-44da-a186-5267169e0a27",
+      "name": "Telegram Trigger",
+      "webhookId": "3a1b8665-0294-4c7e-b9d0-e3fbd280622d",
+      "credentials": {
+        "telegramApi": {
+          "id": "1AhTX6SwQYznwa58",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_shopping"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "hl",
+              "value": "ar"
+            },
+            {
+              "name": "gl",
+              "value": "sa"
+            },
+            {
+              "name": "api_key"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -544,
+        -80
+      ],
+      "id": "80e757ca-e4a9-4e95-a319-0e8db5e698d7",
+      "name": "البحث عن ارخص سعر"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "shopping_results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -80
+      ],
+      "id": "15add737-5841-472f-8dee-f68fa38ca94c",
+      "name": "تقسيم المخرجات"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2b7ef2c0-21a5-4d59-ab65-af42797b0d76",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "f016ea08-b94a-4be5-8d42-e6acff982dcc",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "8d21b11e-4e6e-4cea-b2e4-1e440ed64d81",
+              "name": "price",
+              "value": "={{ $json.price }}",
+              "type": "string"
+            },
+            {
+              "id": "37c6357e-5bf2-4fad-b6e7-364dd16d921e",
+              "name": "product_link",
+              "value": "={{ $json.product_link }}",
+              "type": "string"
+            },
+            {
+              "id": "aa7ae39c-d21b-416d-addd-fd0ce27e075f",
+              "name": "price_num",
+              "value": "={{\n(() => {\n  const raw = String($json.price ?? $json.price_str ?? \"\").trim();\n\n  // حوّل الأرقام العربية إلى لاتينية\n  const toLatin = s =>\n    s.replace(/[\\u0660-\\u0669]/g, d => \"0123456789\"[\"\\u0660\\u0661\\u0662\\u0663\\u0664\\u0665\\u0666\\u0667\\u0668\\u0669\".indexOf(d)])\n     .replace(/[\\u06F0-\\u06F9]/g, d => \"0123456789\"[\"\\u06F0\\u06F1\\u06F2\\u06F3\\u06F4\\u06F5\\u06F6\\u06F7\\u06F8\\u06F9\".indexOf(d)]);\n\n  // 1) طبّق التحويل\n  let s = toLatin(raw);\n\n  // 2) حوّل الفاصل العشري العربي (٫) إلى نقطة\n  s = s.replace(/\\u066B/g, \".\");\n\n  // 3) احذف كل شيء ما عدا الأرقام والنقطة (نرمي الفواصل بالكامل)\n  s = s.replace(/[^0-9.]/g, \"\");\n\n  // 4) لو فيه أكثر من نقطة، خلّي الأولى وامسح الباقي (تجنّب 4.599.00)\n  const i = s.indexOf(\".\");\n  if (i !== -1) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\\./g, \"\");\n\n  const num = Number(s);\n  return isNaN(num) ? 0 : num;\n})()\n}}\n",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        -80
+      ],
+      "id": "d6e0fd87-b63b-4320-bcfd-23c266c14608",
+      "name": "تحسين المخرجات وتصفيتها"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "price_num"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -80
+      ],
+      "id": "9366b8ab-e565-4337-93de-768bcb9d460a",
+      "name": "تغيير الترتيب الى الارخص"
+    },
+    {
+      "parameters": {
+        "maxItems": 2
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -80
+      ],
+      "id": "f278e946-6068-417c-bc28-2048f9b14154",
+      "name": "تحديد ارخص منتجين"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ ($json.source || \"\") + \" coupon code OR كوبون خصم site:(coupon.sa OR alcoupon.com OR codekhasem.com OR saudi.alcoupon.com)\" }}"
+            },
+            {
+              "name": "api_key"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        -80
+      ],
+      "id": "d6f0d52c-9266-4359-b092-d97fe35d8fc0",
+      "name": "البحث عن كوبون خصم"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('تحديد ارخص منتجين').item.json.title }}\n{{ $('تحديد ارخص منتجين').item.json.source }}\n{{ $('تحديد ارخص منتجين').item.json.price }}\n{{ $('تحديد ارخص منتجين').item.json.product_link }}\n{{ $('تحديد ارخص منتجين').item.json.price_num }}\n{{ $json.coupon_text }}",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboardOptions": {},
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        112
+      ],
+      "id": "57a21510-242d-4bdb-a442-5e6c72da218b",
+      "name": "Send a text message",
+      "webhookId": "140caadc-3afb-420e-a2a0-eec2acc3ef51",
+      "credentials": {
+        "telegramApi": {
+          "id": "1AhTX6SwQYznwa58",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "37eb9b93-cccf-451f-b0d0-17e415bb1393",
+              "name": "coupon_text",
+              "value": "={{    [     $json.organic_results?.[0]?.title,     $json.organic_results?.[0]?.snippet   ].filter(Boolean).join(\" \") }}{{ $json.organic_results[0].link }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -80
+      ],
+      "id": "495d8eac-37a8-4bc0-8381-b66e4f869a51",
+      "name": "فلترة كود الخصم"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "البحث عن ارخص سعر",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "البحث عن ارخص سعر": {
+      "main": [
+        [
+          {
+            "node": "تقسيم المخرجات",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تقسيم المخرجات": {
+      "main": [
+        [
+          {
+            "node": "تحسين المخرجات وتصفيتها",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تحسين المخرجات وتصفيتها": {
+      "main": [
+        [
+          {
+            "node": "تغيير الترتيب الى الارخص",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تغيير الترتيب الى الارخص": {
+      "main": [
+        [
+          {
+            "node": "تحديد ارخص منتجين",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تحديد ارخص منتجين": {
+      "main": [
+        [
+          {
+            "node": "البحث عن كوبون خصم",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "البحث عن كوبون خصم": {
+      "main": [
+        [
+          {
+            "node": "فلترة كود الخصم",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "فلترة كود الخصم": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e2e2883d-3958-44da-9cbe-59bcf2cc2cfb",
+  "meta": {
+    "instanceId": "5f2b9aa2e2dada1ed5b83ca53753fecf2f786f9bea966c88bf9e42a2b7dbf63b"
+  },
+  "id": "Eq2nqlxMwz0mjRvl",
+  "tags": []
+}
